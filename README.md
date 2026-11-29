@@ -135,7 +135,7 @@ docs/                 the longer explanations
 
 ```bash
 tests/run.sh
-shellcheck --severity=warning *.sh lib/*.sh profiles/*.sh tests/*.sh files/bin/*
+shellcheck --severity=warning --exclude=SC2088 *.sh lib/*.sh profiles/*.sh tests/*.sh files/bin/*
 ```
 
 The tests run every profile in dry-run and verify mode against an empty home directory and check that nothing

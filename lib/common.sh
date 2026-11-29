@@ -10,6 +10,11 @@
 
 set -uo pipefail
 
+# Containers and some root shells start without USER, and under `set -u` the
+# first step that reads it would end the whole run.
+USER="${USER:-$(id -un 2>/dev/null || echo root)}"
+export USER
+
 # ---------------------------------------------------------------- output ----
 
 if [[ -t 1 ]] && [[ "${NO_COLOR:-}" == "" ]]; then

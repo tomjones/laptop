@@ -13,8 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # SC2088 is left out: messages show paths with a tilde on purpose.
       - name: shellcheck
-        run: shellcheck --severity=warning *.sh lib/*.sh profiles/*.sh tests/*.sh files/bin/*
+        run: shellcheck --severity=warning --exclude=SC2088 *.sh lib/*.sh profiles/*.sh tests/*.sh files/bin/*
 
   # Every profile in dry-run and verify mode, on each distribution the README names.
   test:

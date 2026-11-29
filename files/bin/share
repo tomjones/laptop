@@ -18,9 +18,9 @@ set -uo pipefail
 
 if [[ -t 1 ]]; then
   R=$'\033[0m'; B=$'\033[1m'; DIM=$'\033[2m'
-  RED=$'\033[31m'; GRN=$'\033[32m'; YEL=$'\033[33m'; CYN=$'\033[36m'
+  RED=$'\033[31m'; YEL=$'\033[33m'; CYN=$'\033[36m'
 else
-  R=""; B=""; DIM=""; RED=""; GRN=""; YEL=""; CYN=""
+  R=""; B=""; DIM=""; RED=""; YEL=""; CYN=""
 fi
 die()  { printf '%s✗%s %s\n' "$RED" "$R" "$*" >&2; exit 1; }
 warn() { printf '%s!%s %s\n' "$YEL" "$R" "$*" >&2; }

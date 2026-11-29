@@ -285,7 +285,8 @@ do_mirror() {
   [[ -n "$newest" ]] || { mark_skip "mirror" "no snapshots"; return; }
   newest="${newest%/}"
 
-  local out="$MIRROR_DIR/$(basename "$newest").tar.gz.age"
+  local out
+  out="$MIRROR_DIR/$(basename "$newest").tar.gz.age"
   if [[ "$DRY_RUN" == "1" ]]; then
     skip "would mirror $(basename "$newest") -> $out"
     mark_skip "mirror" "dry run"; return

@@ -58,7 +58,8 @@ check "setup: rejects an unknown profile" bash -c "! '$REPO/setup.sh' no-such-pr
 # ----- dry run changes nothing -------------------------------------------------
 
 DRY_HOME="$TMP/home-dry"; mkdir -p "$DRY_HOME"
-DRY="$(HOME="$DRY_HOME" "$REPO/setup.sh" --all monitoring optional --dry-run --no-log 2>&1 | plain)"
+# USER is unset here because containers and some root shells start without it.
+DRY="$(env -u USER HOME="$DRY_HOME" "$REPO/setup.sh" --all monitoring optional --dry-run --no-log 2>&1 | plain)"
 DRY_STATUS="${PIPESTATUS[0]}"
 check "dry run: exits 0" test "$DRY_STATUS" -eq 0
 check "dry run: creates nothing in the home directory" test -z "$(find "$DRY_HOME" -mindepth 1 -print -quit)"
@@ -96,7 +97,7 @@ check "log: a run writes a log file" test -n "$(find "$LOG_HOME/state/laptop" -n
 # ----- verify installs nothing -------------------------------------------------
 
 VERIFY_HOME="$TMP/home-verify"; mkdir -p "$VERIFY_HOME"
-VERIFY="$(HOME="$VERIFY_HOME" "$REPO/setup.sh" --verify --all --no-log 2>&1 | plain)"
+VERIFY="$(env -u USER HOME="$VERIFY_HOME" "$REPO/setup.sh" --verify --all --no-log 2>&1 | plain)"
 check "verify: creates nothing in the home directory" test -z "$(find "$VERIFY_HOME" -mindepth 1 -print -quit)"
 check "verify: says so" contains "$VERIFY" "nothing will be installed"
 check "verify: ends with a summary" contains "$VERIFY" "Summary"

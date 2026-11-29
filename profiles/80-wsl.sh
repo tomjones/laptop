@@ -69,6 +69,7 @@ elif [[ "$DRY_RUN" == "1" ]]; then
   mark_skip "wsl: Windows credential symlinks" "dry run"
 else
   _linked=0
+  # shellcheck disable=SC2043  # a list of one, so another directory can join it
   for d in .aws; do
     if [[ -e "$HOME/$d" ]] && [[ ! -L "$HOME/$d" ]]; then
       warn "$HOME/$d exists and is not a symlink; leaving it alone"
