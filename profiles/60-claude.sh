@@ -171,7 +171,9 @@ fi
 step "claude: multica CLI"
 if want multica; then :; else
   _tag="$(github_latest_tag multica-ai/multica)"
-  if [[ -z "$_tag" ]]; then
+  if [[ -z "$_tag" ]] && [[ "$DRY_RUN" == "1" ]]; then
+    mark_skip "claude: multica CLI" "dry run"
+  elif [[ -z "$_tag" ]]; then
     mark_fail "claude: multica CLI" "could not read the latest release"
   else
     _tmp="$(mktemp -d)"

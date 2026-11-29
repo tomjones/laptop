@@ -139,6 +139,19 @@ check "want: a missing command needs an install" bash -c "! NO_COLOR=1 bash -c \
 MISSING="$(VERIFY_ONLY=1 lib 'want no-such-command-zz; printf "%s" "${STEPS_FAIL[*]}"' 2>/dev/null)"
 check "want: verify mode reports a missing command and installs nothing" contains "$MISSING" "no-such-command-zz"
 
+# The release lookup falls back to the release page when the API gives nothing.
+mkdir -p "$TMP/curl-bin"
+cat > "$TMP/curl-bin/curl" <<'EOF'
+#!/bin/sh
+case "$*" in
+  *api.github.com*) exit 22 ;;
+  *releases/latest*) printf 'HTTP/2 302\r\nlocation: https://github.com/example/tool/releases/tag/v1.2.3\r\n\r\n' ;;
+esac
+EOF
+chmod +x "$TMP/curl-bin/curl"
+TAG="$(PATH="$TMP/curl-bin:$PATH" lib 'github_latest_tag example/tool')"
+check "github_latest_tag: falls back to the release page" test "$TAG" = "v1.2.3"
+
 # ----- lib/distro.sh -----------------------------------------------------------
 
 map() { NO_COLOR=1 bash -c ". '$REPO/lib/common.sh'; . '$REPO/lib/distro.sh'; PKG_FAMILY=$1; pkg_map $2"; }

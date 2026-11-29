@@ -193,9 +193,19 @@ fetch() {
 
 # github_latest_tag <owner/repo> — latest release tag, empty on failure.
 github_latest_tag() {
-  curl -fsSL --retry 2 --connect-timeout 10 \
+  local tag
+  tag="$(curl -fsSL --retry 2 --connect-timeout 10 \
     "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
-    | grep -m1 '"tag_name"' | cut -d'"' -f4
+    | grep -m1 '"tag_name"' | cut -d'"' -f4)"
+  if [[ -z "$tag" ]]; then
+    # The API allows 60 requests an hour per address, which a shared address
+    # (a CI runner, an office) uses up. The release page's redirect has no
+    # such limit and names the same tag.
+    tag="$(curl -fsSI --retry 2 --connect-timeout 10 \
+      "https://github.com/$1/releases/latest" 2>/dev/null \
+      | tr -d '\r' | awk 'tolower($1) == "location:" { print $2 }' | sed 's#.*/tag/##')"
+  fi
+  printf '%s\n' "$tag"
 }
 
 arch_uname() { uname -m; }
