@@ -57,8 +57,8 @@ error.
 
 | Distribution | Support |
 |---|---|
-| Debian 12 and 13 | Built and tested here |
-| Ubuntu 22.04 and 24.04 | Same package manager and names; tested in dry-run |
+| Debian 12 and 13 | Built on Debian 12. Both are tested in dry-run, and Debian 12 with a real install |
+| Ubuntu 22.04 and 24.04 | Same package manager and names. 24.04 is tested in dry-run |
 | Fedora and the RHEL family | Best effort through a `dnf` name map |
 | Arch | Best effort through a `pacman` name map |
 | Anything else | Detected and refused |
