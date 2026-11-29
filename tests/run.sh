@@ -65,6 +65,8 @@ check "dry run: exits 0" test "$DRY_STATUS" -eq 0
 check "dry run: creates nothing in the home directory" test -z "$(find "$DRY_HOME" -mindepth 1 -print -quit)"
 check "dry run: says so" contains "$DRY" "dry run — nothing will be changed"
 check "dry run: reports no failed step" contains "$DRY" " 0 failed"
+# When a step does fail, say which: the run's output is otherwise only in a variable.
+contains "$DRY" " 0 failed" || printf '%s\n' "$DRY" | grep -E '^ +XX |unbound variable|: line [0-9]+:' | sed 's/^/     /'
 for name in "${PROFILES[@]}"; do
   check "dry run: runs $name" contains "$DRY" "[$name] "
 done
