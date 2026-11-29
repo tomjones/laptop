@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: node (nvm), python (uv/pyenv/pipx), ruby (rvm), bun
+# desc: node (nvm), python (uv/pyenv/pipx), ruby (rvm), rust (rustup), bun
 # profiles/20-languages.sh — language runtimes and their version managers.
 #
 # Deliberately opinionated about versions. Dev machines accumulate runtimes:
@@ -117,6 +117,28 @@ elif [[ -s "$HOME/.rvm/scripts/rvm" ]]; then
   fi
 else
   mark_skip "ruby: ${RUBY_VERSION}" "rvm not available"
+fi
+
+# ------------------------------------------------------------------ rust ----
+
+# rustup with the minimal profile: the compiler and cargo, without the docs.
+# It is told not to edit shell startup files, because the managed bashrc block
+# from the shell profile already puts ~/.cargo/bin on PATH.
+#
+# Worth having even if you write no Rust: a tool whose prebuilt binary needs a
+# newer glibc than this distro ships can still be built with `cargo install`.
+step "rust: rustup"
+if [[ -x "$HOME/.cargo/bin/rustup" ]] || have rustup; then
+  mark_skip "" "rustup present"
+elif [[ "$VERIFY_ONLY" == "1" ]]; then
+  mark_fail "rustup" "MISSING"
+elif [[ "$DRY_RUN" == "1" ]]; then
+  skip "would install rustup with the minimal profile"
+  mark_skip "rust: rustup" "dry run"
+elif run_sh 'curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path'; then
+  mark_ok "rust: rustup (stable toolchain, minimal profile)"
+else
+  mark_fail "rust: rustup" "installer failed"
 fi
 
 # ------------------------------------------------------------------- bun ----

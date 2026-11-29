@@ -119,6 +119,8 @@ _pkg_map_rhel() {
     pcscd)               echo "pcsc-lite" ;;
     scdaemon)            echo "gnupg2-smime" ;;
     netcat-openbsd)      echo "nmap-ncat" ;;
+    shellcheck)          echo "ShellCheck" ;;
+    p7zip-full)          echo "p7zip p7zip-plugins" ;;
     *)                   echo "$1" ;;
   esac
 }
@@ -162,6 +164,9 @@ _pkg_map_arch() {
     scdaemon)            echo "gnupg" ;;
     netcat-openbsd)      echo "openbsd-netcat" ;;
     lsb-release)         echo "lsb-release" ;;
+    p7zip-full)          echo "p7zip" ;;
+    python3-requests)    echo "python-requests" ;;
+    openssh-server)      echo "openssh" ;;
     *)                   echo "$1" ;;
   esac
 }

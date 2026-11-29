@@ -23,7 +23,7 @@ LAPTOP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "${LAPTOP_DIR}/lib/common.sh"
 . "${LAPTOP_DIR}/lib/distro.sh"
 
-MAN="${LAPTOP_DIR}/manifests"
+MAN="${MANIFEST_DIR:-${LAPTOP_DIR}/manifests}"
 PAYLOAD="${LAPTOP_DIR}/files/claude"
 WITH_PAYLOAD=0
 [[ "${1:-}" == "--payload" ]] && WITH_PAYLOAD=1
@@ -115,6 +115,25 @@ step "manifest: ruby"
 } > "$MAN/ruby.txt"
 mark_ok "manifest: ruby.txt"
 
+step "manifest: rust"
+_cargo="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
+if [[ -x "$_cargo" ]]; then
+  { hdr "Rust: toolchains and cargo-installed binaries"
+    printf '## toolchains\n'
+    _rustup="$(command -v rustup || echo "$HOME/.cargo/bin/rustup")"
+    [[ -x "$_rustup" ]] && "$_rustup" toolchain list 2>/dev/null
+    printf '\n## cargo install --list\n'
+    "$_cargo" install --list 2>/dev/null
+    # Tools installed with --root ~/.local land beside everything else on PATH.
+    printf '\n## cargo install --list --root ~/.local\n'
+    "$_cargo" install --list --root "$HOME/.local" 2>/dev/null
+  } > "$MAN/rust.txt"
+  mark_ok "manifest: rust.txt"
+else
+  mark_skip "manifest: rust" "no cargo"
+fi
+unset _cargo _rustup
+
 step "manifest: hand-installed binaries"
 { hdr "Binaries not managed by any package manager — the silent-loss list"
   for d in /usr/local/bin "$HOME/.local/bin" /opt; do
@@ -149,6 +168,64 @@ step "manifest: listening ports"
   (ss -tulpnH 2>/dev/null || netstat -tulpn 2>/dev/null) | awk '{print $1, $5, $7}' | sort -u
 } > "$MAN/ports.txt"
 mark_ok "manifest: ports.txt"
+
+# ---------------------------------------------------------- system tuning ----
+
+step "manifest: system tuning"
+{ hdr "Kernel, WSL and service settings changed from their defaults"
+  for f in /etc/wsl.conf /etc/sysctl.d/*.conf /etc/default/earlyoom; do
+    # 99-sysctl.conf is a symlink to the stock /etc/sysctl.conf on Debian.
+    [[ -f "$f" ]] && [[ ! -L "$f" ]] || continue
+    printf '### %s\n' "$f"
+    grep -vE '^\s*(#|$)' "$f" 2>/dev/null
+    printf '\n'
+  done
+} > "$MAN/system-tuning.txt"
+mark_ok "manifest: system-tuning.txt"
+
+# ----------------------------------------------------------- windows host ----
+
+# The Windows side of a WSL machine: nothing here can be restored from inside
+# the distro, so the manifest is the record to rebuild it from.
+step "manifest: Windows host"
+if is_wsl && have powershell.exe && have wslpath; then
+  _wintemp="$(cd /mnt/c 2>/dev/null && powershell.exe -NoProfile -Command '[Console]::Out.Write($env:TEMP)' 2>/dev/null | tr -d '\r')"
+  _winhome="$(cd /mnt/c 2>/dev/null && powershell.exe -NoProfile -Command '[Console]::Out.Write($env:USERPROFILE)' 2>/dev/null | tr -d '\r')"
+  { hdr "Windows host: installed apps, .wslconfig and power settings"
+    printf '## winget packages. Restore one with: winget install --id <id>\n'
+    if [[ -n "$_wintemp" ]] && have winget.exe; then
+      _export="${_wintemp}\\laptop-winget-export.json"
+      (cd /mnt/c && timeout 120 winget.exe export -o "$_export" --accept-source-agreements --disable-interactivity >/dev/null 2>&1)
+      _export_wsl="$(wslpath -u "$_export" 2>/dev/null)"
+      if [[ -s "$_export_wsl" ]]; then
+        tr -d '\r' < "$_export_wsl" | grep -o '"PackageIdentifier"[^,}]*' | cut -d'"' -f4 | sort -u
+        rm -f "$_export_wsl"
+      else
+        printf '# winget export produced nothing\n'
+      fi
+    else
+      printf '# winget not available\n'
+    fi
+    printf '\n## .wslconfig\n'
+    if [[ -n "$_winhome" ]] && [[ -f "$(wslpath -u "$_winhome" 2>/dev/null)/.wslconfig" ]]; then
+      tr -d '\r' < "$(wslpath -u "$_winhome")/.wslconfig"
+    else
+      printf '# none\n'
+    fi
+    printf '\n## power plan timeouts in seconds, plugged in then on battery (0 = never)\n'
+    for _setting in "SUB_VIDEO VIDEOIDLE:screen off" "SUB_SLEEP STANDBYIDLE:sleep"; do
+      # shellcheck disable=SC2086  # the subgroup and setting are two arguments
+      _out="$(cd /mnt/c && powercfg.exe /query SCHEME_CURRENT ${_setting%%:*} 2>/dev/null | tr -d '\r')"
+      printf '%s: %d %d\n' "${_setting#*:}" \
+        "$(printf '%s\n' "$_out" | awk '/Current AC Power Setting Index/ {print $NF}')" \
+        "$(printf '%s\n' "$_out" | awk '/Current DC Power Setting Index/ {print $NF}')" 2>/dev/null
+    done
+  } > "$MAN/windows.txt"
+  mark_ok "manifest: windows.txt"
+  unset _wintemp _winhome _export _export_wsl _setting _out
+else
+  mark_skip "manifest: Windows host" "not WSL, or Windows interop is off"
+fi
 
 # ------------------------------------------------------------ postgres ----
 

@@ -59,8 +59,8 @@ else
   mark_fail "" "package install failed"
 fi
 
-step "core: shellcheck (for maintaining these scripts)"
-if pkg_install shellcheck; then mark_ok; else mark_fail "" "package install failed"; fi
+step "core: shellcheck and yamllint (for maintaining scripts and CI files)"
+if pkg_install shellcheck yamllint; then mark_ok; else mark_fail "" "package install failed"; fi
 
 # ------------------------------------------------------------ ergonomics ----
 

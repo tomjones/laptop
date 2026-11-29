@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: opt-in extras: mkcert, d2, visidata, playwright, adminer
+# desc: opt-in extras: mkcert, d2, visidata, irssi, sshd, playwright, adminer
 # default: no
 # profiles/90-optional.sh — opt-in extras. Never part of --all.
 #
@@ -46,6 +46,29 @@ fi
 
 step "optional: csvkit / data CLI"
 if pkg_install csvkit pgloader; then mark_ok "optional: csvkit, pgloader"; else mark_fail "optional: csvkit, pgloader"; fi
+
+step "optional: irssi (IRC client)"
+if pkg_install irssi; then mark_ok "optional: irssi"; else mark_fail "optional: irssi"; fi
+
+# An SSH server makes this machine reachable from others, so it is its own
+# deliberate choice inside an opt-in profile.
+step "optional: OpenSSH server"
+if [[ "${ENABLE_SSHD:-0}" != "1" ]]; then
+  mark_skip "optional: OpenSSH server" "set ENABLE_SSHD=1 to install"
+elif ! pkg_install openssh-server; then
+  mark_fail "optional: OpenSSH server" "package install failed"
+elif [[ "$DRY_RUN" == "1" ]]; then
+  mark_skip "optional: OpenSSH server" "dry run"
+else
+  _sshd="ssh"; [[ "$PKG_FAMILY" != "debian" ]] && _sshd="sshd"
+  if svc_enable "$_sshd"; then
+    mark_ok "optional: OpenSSH server"
+    manual "sshd accepts password logins by default. Add your public key to ~/.ssh/authorized_keys, then set 'PasswordAuthentication no' in /etc/ssh/sshd_config.d/."
+  else
+    mark_fail "optional: OpenSSH server" "could not enable the service"
+  fi
+  unset _sshd
+fi
 
 # ------------------------------------------------------------- playwright ----
 

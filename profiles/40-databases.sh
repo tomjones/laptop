@@ -24,27 +24,27 @@ else
   mark_fail "postgres: server" "package install failed"
 fi
 
-step "postgres: initialise cluster"
+step "postgres: initialize cluster"
 if [[ "$DRY_RUN" == "1" ]]; then
-  mark_skip "postgres: initialise cluster" "dry run"
+  mark_skip "postgres: initialize cluster" "dry run"
 elif [[ "$PKG_FAMILY" == "debian" ]]; then
   # Debian auto-creates a cluster on install; nothing to do.
-  mark_skip "postgres: initialise cluster" "Debian creates one on install"
+  mark_skip "postgres: initialize cluster" "Debian creates one on install"
 elif [[ "$PKG_FAMILY" == "rhel" ]]; then
   if [[ -d /var/lib/pgsql/data/base ]]; then
-    mark_skip "postgres: initialise cluster" "already initialised"
+    mark_skip "postgres: initialize cluster" "already initialized"
   elif as_root postgresql-setup --initdb; then
-    mark_ok "postgres: initialise cluster"
+    mark_ok "postgres: initialize cluster"
   else
-    mark_fail "postgres: initialise cluster"
+    mark_fail "postgres: initialize cluster"
   fi
 elif [[ "$PKG_FAMILY" == "arch" ]]; then
   if [[ -d /var/lib/postgres/data/base ]]; then
-    mark_skip "postgres: initialise cluster" "already initialised"
+    mark_skip "postgres: initialize cluster" "already initialized"
   elif as_root su - postgres -c "initdb -D /var/lib/postgres/data"; then
-    mark_ok "postgres: initialise cluster"
+    mark_ok "postgres: initialize cluster"
   else
-    mark_fail "postgres: initialise cluster"
+    mark_fail "postgres: initialize cluster"
   fi
 fi
 
@@ -143,7 +143,7 @@ else
     mark_fail "redis: loopback bind" "bind is '$_bind' — expected 127.0.0.1"
     manual "Redis is not bound to loopback. Set 'bind 127.0.0.1 -::1' in redis.conf and restart."
   fi
-  # requirepass adds defence in depth against SSRF from local web services.
+  # requirepass adds defense in depth against SSRF from local web services.
   if [[ -z "$(redis-cli CONFIG GET requirepass 2>/dev/null | tail -1)" ]]; then
     note "Redis has no requirepass. Loopback-only makes this tolerable, but any local service with an SSRF gets unauthenticated access."
   fi

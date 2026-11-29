@@ -4,6 +4,7 @@
 #   ./setup.sh --list                 show available profiles
 #   ./setup.sh core shell languages   run selected profiles
 #   ./setup.sh --all                  run everything except opt-in extras
+#   ./setup.sh --all monitoring       the same, plus a named opt-in profile
 #   ./setup.sh --all --dry-run        show every action, change nothing
 #   ./setup.sh --verify               report what is missing, install nothing
 #
@@ -22,6 +23,16 @@ export LAPTOP_DIR
 . "${LAPTOP_DIR}/lib/common.sh"
 # shellcheck source=lib/distro.sh
 . "${LAPTOP_DIR}/lib/distro.sh"
+
+# Steps install into ~/.local/bin, which a new machine does not have on PATH
+# until the shell profile's bashrc block is loaded by a new terminal. Without
+# this, a later step, a second run, or --verify would not see what an earlier
+# step installed.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+export PATH
 
 # ------------------------------------------------------ profile discovery ----
 #
@@ -71,7 +82,7 @@ ${C_BOLD}Usage${C_RESET}
   ./setup.sh [options] [profile ...]
 
 ${C_BOLD}Options${C_RESET}
-  --all         run every profile except opt-in ones
+  --all         run every profile except opt-in ones; name those to add them
   --dry-run     print every action without performing any of them
   --verify      report which components are missing; install nothing
   --list        list profiles and exit
@@ -91,6 +102,7 @@ ${C_BOLD}Examples${C_RESET}
   ./setup.sh --list
   ./setup.sh core shell languages
   ./setup.sh --all --dry-run
+  ./setup.sh --all monitoring optional
   ./setup.sh --verify
 EOF
 }
@@ -121,7 +133,8 @@ done
 export DRY_RUN VERIFY_ONLY
 
 if ((RUN_ALL)); then
-  mapfile -t REQUESTED < <(default_profiles)
+  # --all is every default profile. Opt-in profiles named beside it are added.
+  while IFS= read -r p; do REQUESTED+=("$p"); done < <(default_profiles)
 elif ((${#REQUESTED[@]} == 0)); then
   usage
   exit 0
@@ -175,7 +188,7 @@ fi
 
 if [[ "$DRY_RUN" != "1" ]] && ! sudo_ok; then
   warn "sudo is unavailable or requires a password that cannot be prompted for here."
-  warn "System package steps will fail. Run from an interactive shell, or pre-authorise with 'sudo -v'."
+  warn "System package steps will fail. Run from an interactive shell, or pre-authorize with 'sudo -v'."
 fi
 
 for p in "${PROFILES[@]}"; do

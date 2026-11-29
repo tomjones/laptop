@@ -1,0 +1,32 @@
+#!/bin/bash
+# Prints the number of pending apt package updates for the terminal banner (fastfetch),
+# e.g. "223 (132 security)". Counting takes about a quarter of a second, so the answer
+# is cached and only recounted when apt's package lists or the installed packages change,
+# or once a day. The count is as fresh as the last package-list refresh (apt update,
+# Cockpit's Software Updates page); this script never refreshes the lists itself.
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/pending-updates"
+
+stale() {
+    [ ! -s "$cache" ] && return 0
+    local f
+    for f in /var/lib/dpkg/status /var/lib/apt/lists /var/lib/apt/lists/partial; do
+        [ "$f" -nt "$cache" ] && return 0
+    done
+    [ -n "$(find "$cache" -mmin +1440 2>/dev/null)" ]
+}
+
+if stale; then
+    list=$(apt list --upgradable 2>/dev/null | tail -n +2)
+    if [ -z "$list" ]; then
+        text="none"
+    else
+        total=$(printf '%s\n' "$list" | wc -l)
+        security=$(printf '%s\n' "$list" | grep -c -- '-security')
+        text="$total"
+        [ "$security" -gt 0 ] && text="$total ($security security)"
+    fi
+    mkdir -p "$(dirname "$cache")" && printf '%s\n' "$text" > "$cache"
+fi
+
+cat "$cache"

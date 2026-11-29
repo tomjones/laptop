@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: terraform, packer, ansible, and AWS SSM session access
+# desc: terraform, packer, ansible, kubectl, crane, and AWS SSM session access
 #
 # profiles/35-infra.sh — infrastructure-as-code and remote host access.
 #
@@ -153,4 +153,18 @@ if want kubectl; then :; else
      && run install -m 0755 /tmp/kubectl "$HOME/.local/bin/kubectl"
   then mark_ok "infra: kubectl ${_v}"; else mark_fail "infra: kubectl"; fi
   run rm -f /tmp/kubectl; unset _v
+fi
+
+# crane reads, copies and inspects container images in a registry without a
+# Docker daemon, which is what a CI job or a host without Docker needs.
+step "infra: crane (container registry client)"
+if want crane; then :; else
+  _tag="$(github_latest_tag google/go-containerregistry)"; _tag="${_tag:-v0.20.2}"
+  _arch="$(uname -m)"; [[ "$_arch" == "aarch64" ]] && _arch="arm64"
+  _tmp="$(mktemp -d)"
+  if fetch "https://github.com/google/go-containerregistry/releases/download/${_tag}/go-containerregistry_Linux_${_arch}.tar.gz" "$_tmp/crane.tgz" \
+     && run tar -xzf "$_tmp/crane.tgz" -C "$_tmp" crane \
+     && run install -m 0755 "$_tmp/crane" "$HOME/.local/bin/crane"
+  then mark_ok "infra: crane ${_tag}"; else mark_fail "infra: crane"; fi
+  run rm -rf "$_tmp"; unset _tag _arch _tmp
 fi

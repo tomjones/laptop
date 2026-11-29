@@ -69,7 +69,7 @@ summary() {
     printf '\n%sManual steps required — the script cannot do these for you%s\n' \
       "$C_BOLD$C_YELLOW" "$C_RESET"
     # One printf per item: a multi-placeholder format would cycle and swallow
-    # the colour arguments into the list.
+    # the color arguments into the list.
     local m
     for m in "${MANUAL[@]}"; do
       printf '  %s*%s %s\n' "$C_YELLOW" "$C_RESET" "$m"
@@ -180,7 +180,7 @@ backup_once() {
   run cp -a "$path" "${path}.pre-laptop.bak"
 }
 
-# fetch <url> <dest> — curl with sane retry/failure behaviour.
+# fetch <url> <dest> — curl with sane retry/failure behavior.
 fetch() {
   local url="$1" dest="$2"
   run curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$dest" "$url"

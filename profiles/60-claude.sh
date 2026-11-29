@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: Claude Code, its config payload, commands and skills
+# desc: Claude Code, its config payload, commands, skills and companion tools
 # profiles/60-claude.sh — Claude Code and its surrounding configuration.
 #
 # Often the highest-value layer on a working machine, and the easiest to lose,
@@ -148,6 +148,40 @@ elif have uv || [[ -x "$HOME/.local/bin/uv" ]]; then
   fi
 else
   mark_skip "claude: claude-swap" "uv not available"
+fi
+
+# Built from source with cargo, so it runs on whatever glibc this distro has.
+# The cost is that it does not update itself.
+step "claude: clauth (account switcher)"
+if want clauth; then :; else
+  _cargo="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
+  if [[ -x "$_cargo" ]]; then
+    if run "$_cargo" install clauth --root "$HOME/.local"; then
+      mark_ok "claude: clauth"
+      note "clauth was built with cargo and does not update itself. Upgrade with: cargo install clauth --root ~/.local"
+    else
+      mark_fail "claude: clauth" "cargo install failed"
+    fi
+  else
+    mark_skip "claude: clauth" "no cargo — run the languages profile first"
+  fi
+  unset _cargo
+fi
+
+step "claude: multica CLI"
+if want multica; then :; else
+  _tag="$(github_latest_tag multica-ai/multica)"
+  if [[ -z "$_tag" ]]; then
+    mark_fail "claude: multica CLI" "could not read the latest release"
+  else
+    _tmp="$(mktemp -d)"
+    if fetch "https://github.com/multica-ai/multica/releases/download/${_tag}/multica-cli-${_tag#v}-linux-$(arch_go).tar.gz" "$_tmp/multica.tgz" \
+       && run tar -xzf "$_tmp/multica.tgz" -C "$_tmp" \
+       && run install -m 0755 "$_tmp/multica" "$HOME/.local/bin/multica"
+    then mark_ok "claude: multica CLI ${_tag}"; else mark_fail "claude: multica CLI"; fi
+    run rm -rf "$_tmp"; unset _tmp
+  fi
+  unset _tag
 fi
 
 manual "MCP servers: remote ones are OAuth-brokered, so no credential is copied. Reconnect each from inside Claude Code. Your server list is in ~/.claude.json under mcpServers — capture it before a rebuild if you want the list itself."

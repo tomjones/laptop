@@ -1,0 +1,23 @@
+# Copy to C:\Users\<you>\.wslconfig, adjust, then run `wsl --shutdown`.
+# This file configures the WSL virtual machine and is read by Windows, so it
+# cannot be written from inside the distro.
+
+[wsl2]
+# Leave Windows headroom: about a third of the machine's memory and half its
+# threads is a reasonable start. Raise memory if builds run out.
+memory=12GB
+processors=6
+swap=8GB
+
+# No crash dumps. A process that runs out of memory can otherwise write a
+# multi-gigabyte dump each time.
+maxCrashDumpCount=-1
+
+# Small default socket buffers from first boot. Same values, and same reason,
+# as files/sysctl/91-wsl-hvsock-buffers.conf: this line covers connections made
+# before the distro loads its own sysctl settings.
+kernelCommandLine=sysctl.net.core.wmem_default=28672 sysctl.net.core.rmem_default=28672
+
+[experimental]
+# Return memory the distro has freed to Windows, gradually.
+autoMemoryReclaim=gradual

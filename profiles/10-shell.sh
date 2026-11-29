@@ -8,7 +8,7 @@
 # Two things this avoids, both common in hand-grown dotfiles:
 #   - RVM sourced from several rc files at once, each redoing the same PATH
 #     work. Here it is sourced exactly once.
-#   - pyenv initialised unconditionally on every interactive shell, so a broken
+#   - pyenv initialized unconditionally on every interactive shell, so a broken
 #     or half-removed install poisons every new terminal. Here it is guarded.
 #
 # shellcheck shell=bash
@@ -37,7 +37,7 @@ export NVM_DIR="$HOME/.nvm"
 [[ -s "$NVM_DIR/bash_completion" ]] && . "$NVM_DIR/bash_completion"
 
 # --- python -------------------------------------------------------------
-# Guarded: only initialise pyenv if it is actually usable. An unconditional
+# Guarded: only initialize pyenv if it is actually usable. An unconditional
 # `eval "$(pyenv init --path)"` against a broken install poisons every shell.
 if [[ -x "$HOME/.pyenv/bin/pyenv" ]]; then
   export PYENV_ROOT="$HOME/.pyenv"
@@ -50,6 +50,11 @@ fi
 if [[ -s "$HOME/.rvm/scripts/rvm" ]]; then
   case ":$PATH:" in *":$HOME/.rvm/bin:"*) ;; *) PATH="$PATH:$HOME/.rvm/bin" ;; esac
   . "$HOME/.rvm/scripts/rvm"
+fi
+
+# --- rust (cargo) -------------------------------------------------------
+if [[ -d "$HOME/.cargo/bin" ]]; then
+  case ":$PATH:" in *":$HOME/.cargo/bin:"*) ;; *) PATH="$HOME/.cargo/bin:$PATH" ;; esac
 fi
 
 # --- bun ----------------------------------------------------------------

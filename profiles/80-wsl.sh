@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: WSL wiring: systemd, Windows symlinks, .wslconfig
+# desc: WSL wiring: systemd, socket buffer workaround, Windows symlinks, .wslconfig
 # profiles/80-wsl.sh — WSL-specific wiring. No-ops cleanly on bare metal.
 # shellcheck shell=bash
 
@@ -29,6 +29,28 @@ else
     mark_fail "wsl: systemd"
   fi
 fi
+
+# New WSL terminal tabs and connections can fail under load, because each one
+# needs a contiguous 512 KB block that a fragmented kernel cannot always find
+# (microsoft/WSL#40795). Smaller default socket buffers cut that to 64 KB. The
+# file itself carries the full explanation. WSL_HVSOCK_FIX=0 leaves it out.
+step "wsl: socket buffer workaround"
+_conf="${LAPTOP_DIR}/files/sysctl/91-wsl-hvsock-buffers.conf"
+_dest="/etc/sysctl.d/91-wsl-hvsock-buffers.conf"
+if [[ "${WSL_HVSOCK_FIX:-1}" != "1" ]]; then
+  mark_skip "wsl: socket buffer workaround" "WSL_HVSOCK_FIX=0"
+elif cmp -s "$_conf" "$_dest"; then
+  mark_skip "wsl: socket buffer workaround" "already installed"
+elif [[ "$DRY_RUN" == "1" ]]; then
+  skip "would install ${_dest} and reload sysctl"
+  mark_skip "wsl: socket buffer workaround" "dry run"
+elif as_root install -m 0644 "$_conf" "$_dest" && as_root sysctl -q --system; then
+  mark_ok "wsl: socket buffer workaround"
+  note "Installed ${_dest}. Remove it once WSL sizes its connection buffers itself (microsoft/WSL#40795)."
+else
+  mark_fail "wsl: socket buffer workaround"
+fi
+unset _conf _dest
 
 # Sharing the Windows AWS profile avoids a second copy of your credentials and
 # means `aws sso login` on either side works for both. Opt-in: it links your
@@ -64,10 +86,13 @@ fi
 step "wsl: .wslconfig"
 if [[ -n "$_winhome" ]] && [[ -f "$_winhome/.wslconfig" ]]; then
   mark_ok "wsl: .wslconfig present at ${_winhome}/.wslconfig"
-  note "Current .wslconfig: $(tr '\n' ' ' < "$_winhome/.wslconfig" 2>/dev/null | tr -s ' ')"
+  note "Current .wslconfig: $(tr -d '\r' < "$_winhome/.wslconfig" 2>/dev/null | grep -vE '^[[:space:]]*(#|$)' | tr '\n' ' ' | tr -s ' ')"
+  if ! grep -qs 'maxCrashDumpCount' "$_winhome/.wslconfig"; then
+    note ".wslconfig has no maxCrashDumpCount. Without it a process that runs out of memory can write a multi-gigabyte crash dump each time. See ${LAPTOP_DIR}/files/wslconfig.example."
+  fi
 else
   mark_skip "wsl: .wslconfig" "not found"
-  manual "Consider creating C:\\Users\\<you>\\.wslconfig with [wsl2] memory=16GB / swap=4GB, then 'wsl --shutdown'. It controls the VM and cannot be set from inside the guest."
+  manual "Create C:\\Users\\<you>\\.wslconfig from ${LAPTOP_DIR}/files/wslconfig.example, then run 'wsl --shutdown'. It sets the VM's memory, processors and swap, and cannot be written from inside the distro."
 fi
 unset _winhome
 

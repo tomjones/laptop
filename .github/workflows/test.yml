@@ -1,0 +1,50 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: shellcheck --severity=warning *.sh lib/*.sh profiles/*.sh tests/*.sh files/bin/*
+
+  # Every profile in dry-run and verify mode, on each distribution the README names.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:24.04']
+    container: ${{ matrix.image }}
+    steps:
+      - name: Tools the tests need
+        run: apt-get update -qq && apt-get install -y -qq git curl ca-certificates iproute2 python3 >/dev/null
+      - uses: actions/checkout@v7
+      - name: Test
+        run: tests/run.sh
+
+  # A real install on a clean machine, which is what these scripts are for.
+  install:
+    runs-on: ubuntu-latest
+    container: debian:12
+    steps:
+      - name: Tools the checkout needs
+        run: apt-get update -qq && apt-get install -y -qq git curl ca-certificates sudo >/dev/null
+      - uses: actions/checkout@v7
+      - name: Install core, shell and system
+        run: ./setup.sh core shell system --no-log
+      - name: Nothing is missing afterwards
+        run: |
+          out="$(./setup.sh --verify core shell system --no-log 2>&1)"
+          printf '%s\n' "$out"
+          ! printf '%s\n' "$out" | grep -q MISSING
+      - name: A second run changes nothing
+        run: ./setup.sh core shell system --no-log
